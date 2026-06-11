@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELO MONSTERS — Danger Registry</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Share+Tech+Mono&display=swap');
+  :root {
+    --bg:#0a0b0e; --surface:#111318; --surface2:#181c24; --border:#1e2330;
+    --accent:#ff4655; --teal:#00e5e5; --gold:#e8c84b; --purple:#cc88ff;
+    --muted:#4a5068; --text:#c8cdd8; --dim:#6b7491; --white:#f0f2f8; --green:#4caf82;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 80% 10%,rgba(255,70,85,.06),transparent 60%),radial-gradient(ellipse 50% 40% at 10% 80%,rgba(0,229,229,.04),transparent 60%);pointer-events:none;z-index:0}
+  header{border-bottom:1px solid var(--border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;background:rgba(10,11,14,.96);backdrop-filter:blur(12px);z-index:100}
+  .logo{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:22px;letter-spacing:3px;color:var(--white);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+  .logo-d{width:8px;height:8px;background:var(--accent);transform:rotate(45deg)}
+  .logo span{color:var(--accent)}
+  .hright{display:flex;align-items:center;gap:12px}
+  .htag{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:1.5px}
+  .btn{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:8px 20px;background:var(--accent);color:#fff;border:none;cursor:pointer;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);transition:background .15s;display:flex;align-items:center;gap:7px}
+  .btn:hover{background:#ff6070}
+  .btn:disabled{background:var(--muted);cursor:not-allowed}
+  .hero{padding:48px 36px 24px;position:relative;z-index:1}
+  .eyebrow{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .eyebrow::before{content:'';display:inline-block;width:24px;height:1px;background:var(--accent)}
+  .hero h1{font-family:'Rajdhani',sans-serif;font-size:50px;font-weight:700;line-height:1;color:var(--white);text-transform:uppercase}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{margin-top:8px;font-size:13px;color:var(--dim);line-height:1.6}
+  #statusbar{margin:0 36px 24px;padding:10px 16px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:10px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);position:relative;z-index:1}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .dot.idle{background:var(--muted)}.dot.spin{background:var(--teal);animation:blink 1s infinite}.dot.ok{background:var(--green)}.dot.err{background:var(--accent)}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .grid{padding:0 36px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;position:relative;z-index:1}
+  #debug{margin:0 36px 24px;background:var(--surface);border:1px solid rgba(255,70,85,.3);position:relative;z-index:1}
+  #debug summary{padding:10px 16px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);cursor:pointer;letter-spacing:1px}
+  #debug-body{padding:12px 16px;max-height:300px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);line-height:1.7;white-space:pre-wrap;word-break:break-all}
+  .card{background:var(--surface);border:1px solid var(--border);position:relative;overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s}
+  .card:hover{border-color:rgba(255,70,85,.4);transform:translateY(-2px);box-shadow:0 10px 32px rgba(255,70,85,.09)}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 70%)}
+  .card[data-tier="Radiant"]::before{background:linear-gradient(90deg,var(--gold),transparent 70%)}
+  .card[data-tier="Immortal"]::before{background:linear-gradient(90deg,var(--purple),transparent 70%)}
+  .card[data-tier="Ascendant"]::before{background:linear-gradient(90deg,var(--green),transparent 70%)}
+  .card[data-tier="Diamond"]::before{background:linear-gradient(90deg,var(--teal),transparent 70%)}
+  .card[data-tier="Platinum"]::before{background:linear-gradient(90deg,#5599ff,transparent 70%)}
+  .chead{padding:18px 20px 14px;display:flex;align-items:flex-start;gap:14px;border-bottom:1px solid var(--border)}
+  .ava{width:52px;height:52px;border-radius:2px;border:1px solid var(--border);object-fit:cover;background:var(--surface2);display:block;flex-shrink:0}
+  .ava-ph{width:52px;height:52px;border-radius:2px;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:24px;color:var(--muted);flex-shrink:0}
+  .pinfo{flex:1;min-width:0}
+  .pname{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:21px;line-height:1.1;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptag{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);margin-top:2px}
+  .rpill{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:3px 9px;background:rgba(255,255,255,.04);border:1px solid var(--border);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;color:var(--text)}
+  .rrn{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--teal)}
+  .srow{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+  .sc{padding:12px 10px;border-right:1px solid var(--border);text-align:center}.sc:last-child{border-right:none}
+  .sv{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;line-height:1;color:var(--white)}
+  .sv.r{color:var(--accent)}.sv.t{color:var(--teal)}.sv.g{color:var(--gold)}.sv.gr{color:var(--green)}
+  .sl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-top:3px}
+  .wrow{padding:11px 20px;border-bottom:1px solid var(--border)}
+  .wmeta{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);font-family:'Share Tech Mono',monospace;margin-bottom:5px}
+  .wmeta b{color:var(--text);font-weight:400}
+  .btrack{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden}
+  .bfill{height:100%;border-radius:2px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+  .bfill.bad{background:linear-gradient(90deg,var(--accent),#ff8090)}.bfill.ok{background:linear-gradient(90deg,var(--gold),#f0d880)}.bfill.good{background:linear-gradient(90deg,var(--green),#80ddaa)}.bfill.great{background:linear-gradient(90deg,var(--teal),#80ffff)}
+  .matches-section{padding:10px 20px 14px;border-top:1px solid var(--border)}
+  .msec-title{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  .match-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(30,35,48,.6)}
+  .match-row:last-child{border-bottom:none}
+  .mres{width:22px;height:18px;display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;flex-shrink:0;clip-path:polygon(3px 0%,100% 0%,calc(100% - 3px) 100%,0% 100%)}
+  .mres.W{background:rgba(76,175,130,.2);color:var(--green)}.mres.L{background:rgba(255,70,85,.2);color:var(--accent)}
+  .magent{font-size:11px;flex-shrink:0;width:18px;text-align:center}
+  .mmap{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+  .mstats{font-family:'Share Tech Mono',monospace;font-size:9px;display:flex;gap:8px;flex-shrink:0}
+  .mkda{color:var(--text)}.mkda.good-k{color:var(--green)}.mkda.bad-k{color:var(--accent)}
+  .macs{color:var(--dim)}
+  .arow{padding:10px 20px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .albl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-right:3px}
+  .achip{padding:2px 8px;background:var(--surface2);border:1px solid var(--border);font-size:11px;color:var(--text);border-radius:2px}
+  .cfoot{padding:8px 20px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border)}
+  .cfoot-l{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)}
+  .tlink{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:11px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;text-decoration:none;transition:color .15s}
+  .tlink:hover{color:var(--accent)}
+  .cload{padding:36px 20px;text-align:center}
+  .spin2{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .cload p{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim)}
+  .cerr{padding:24px 20px;text-align:center}
+  .cerr strong{display:block;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;color:var(--accent);letter-spacing:1px;margin-bottom:5px}
+  .cerr p{font-size:11px;color:var(--dim);line-height:1.6}
+  .cerr code{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);word-break:break-all;display:block;margin-top:6px}
+  .nomatch-note{padding:10px 20px 14px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);border-top:1px solid var(--border)}
+  .shame-section{padding:48px 36px;position:relative;z-index:1;border-top:1px solid var(--border)}
+  .shame-eyebrow{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .shame-eyebrow::before{content:'';display:inline-block;width:24px;height:1px;background:var(--gold)}
+  .shame-title{font-family:'Rajdhani',sans-serif;font-size:40px;font-weight:700;line-height:1;color:var(--white);text-transform:uppercase;margin-bottom:6px}
+  .shame-title em{font-style:normal;color:var(--gold)}
+  .shame-sub{font-size:13px;color:var(--dim);margin-bottom:24px}
+  .shame-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .shame-card{background:var(--surface);border:1px solid rgba(232,200,75,.2);position:relative;overflow:hidden}
+  .shame-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent 70%)}
+  .shame-badge{position:absolute;top:12px;right:12px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:1px;background:rgba(232,200,75,.1);border:1px solid rgba(232,200,75,.3);padding:2px 7px}
+  .shame-head{padding:16px 20px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+  .shame-ava{width:40px;height:40px;border-radius:2px;border:1px solid rgba(232,200,75,.3);object-fit:cover;background:var(--surface2);display:block;flex-shrink:0}
+  .shame-ava-ph{width:40px;height:40px;border-radius:2px;border:1px solid rgba(232,200,75,.3);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:20px;color:var(--gold);flex-shrink:0}
+  .shame-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:18px;color:var(--white)}
+  .shame-map{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);margin-top:2px}
+  .shame-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+  .shame-sc{padding:10px 8px;border-right:1px solid var(--border);text-align:center}.shame-sc:last-child{border-right:none}
+  .shame-sv{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent)}
+  .shame-sl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px}
+  .shame-quote{padding:10px 20px 14px;font-size:11px;color:var(--dim);font-style:italic;border-bottom:1px solid var(--border);line-height:1.5}
+  .shame-foot{padding:8px 20px;display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted)}
+  @media(max-width:640px){header{padding:0 16px}.hero{padding:32px 16px 20px}.hero h1{font-size:34px}.grid{padding:0 16px 32px;grid-template-columns:1fr}#statusbar,#debug{margin-left:16px;margin-right:16px}.shame-section{padding:32px 16px}.shame-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-d"></div>ELO<span>MONSTERS</span></div>
+  <div class="hright">
+    <div class="htag">⚠ THREAT REGISTRY · 5 PLAYERS</div>
+    <button class="btn" id="rbtn" onclick="loadAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      REFRESH
+    </button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="eyebrow">⚠ Active Threat Warning</div>
+  <h1>Elo <em>Monsters</em></h1>
+  <p>You have been warned. The following players have been flagged as a danger to your rank and mental health.</p>
+</div>
+
+<div id="statusbar"><div class="dot idle" id="dot"></div><span id="stxt">Ready — click REFRESH to load threat data</span></div>
+
+<details id="debug">
+  <summary>⚠ DEBUG LOG — click to expand</summary>
+  <div id="debug-body">Waiting…</div>
+</details>
+
+<div class="grid" id="grid"></div>
+
+<div class="shame-section" id="shame-section" style="display:none">
+  <div class="shame-eyebrow">☠ Evidence Vault</div>
+  <div class="shame-title">Hall of <em>Shame</em></div>
+  <div class="shame-sub">Their worst competitive performance on record. Preserved forever.</div>
+  <div class="shame-grid" id="shame-grid"></div>
+</div>
+
+<script>
+const KEY = 'HDEV-3fa71d7e-eb9e-4058-ac13-2159497e6ad8';
+
+const PLAYERS = [
+  {name:"Ysera",    tag:"green"},
+  {name:"AYAYA",    tag:"limex"},
+  {name:"rose",     tag:"sellr"},
+  {name:"KARABOĞA", tag:"TVRK"},
+  {name:"Calypso",  tag:"GHC"},
+];
+
+const AGENT_EMOJI={jett:"💨",reyna:"👁",raze:"💣",neon:"⚡",yoru:"🎭",phoenix:"🔥",sage:"🌿",killjoy:"🤖",chamber:"🎩",cypher:"🕵️",sova:"🏹",fade:"🌑",gekko:"🐸",deadlock:"🔒",iso:"🔮",harbor:"🌊",breach:"💥",skye:"🦅","kay/o":"⚙️",kayo:"⚙️",astra:"⭐",omen:"👻",brimstone:"🎯",viper:"🐍",clove:"🍀",tejo:"🌀",waylay:"🌪️"};
+const SHAME_QUOTES=["This performance was reported as a war crime in 14 countries.","The teammates have since filed for emotional damages.","Scientists are still studying how this was achieved.","We don't talk about this one.","This game has been classified. You shouldn't be seeing this.","Even the enemy team felt bad.","The debrief lasted longer than the game itself.","Somewhere, a coach is crying and they don't know why.","This replay has been banned from all coaching sessions.","The algorithm flagged this match as statistically impossible."];
+
+let debugLines=[], allPlayerData=[];
+
+function dbg(msg){ debugLines.push(msg); document.getElementById('debug-body').textContent=debugLines.join('\n'); }
+function setStatus(msg,state='spin'){ document.getElementById('stxt').textContent=msg; document.getElementById('dot').className='dot '+state; }
+function slug(p){ return (p.name+'_'+p.tag).replace(/[^a-zA-Z0-9]/g,'_'); }
+function initial(n){ return (n.replace(/[^\p{L}]/gu,'')||n)[0].toUpperCase(); }
+function tierOf(s){ return (s||'').split(' ')[0]; }
+function wrCls(w){ return w>=57?'great':w>=52?'good':w>=47?'ok':'bad'; }
+
+// ── Safe encode: encode each character individually so Unicode like Ğ works ──
+function safeEncode(str) {
+  // encodeURIComponent handles Unicode correctly including Ğ, ğ etc.
+  return encodeURIComponent(str);
+}
+
+// ── Fetch with full error capture ────────────────────────────────────────────
+async function apiFetch(url) {
+  try {
+    const r = await fetch(url, { headers: { Authorization: KEY } });
+    let j = {};
+    const text = await r.text();
+    try { j = JSON.parse(text); } catch(e) { dbg(`  JSON ERR: ${text.slice(0,100)}`); }
+    dbg(`  [${r.status}] ${url.replace('https://api.henrikdev.xyz','')}`);
+    if (!r.ok) dbg(`    → ${text.slice(0,300)}`);
+    return { ok: r.ok, status: r.status, data: j };
+  } catch(e) {
+    dbg(`  NETWORK ERR: ${e.message}`);
+    return { ok: false, status: 0, data: {} };
+  }
+}
+
+// ── MMR parser — handles all known Henrik shapes ─────────────────────────────
+function parseMMR(raw) {
+  const d = raw?.data;
+  if (!d) return { rank:'Unranked', rr:null, peak:'—' };
+  // v3: data.current.tier.name
+  if (d.current?.tier?.name !== undefined)
+    return { rank: d.current.tier.name||'Unranked', rr: d.current.rr??null, peak: d.peak?.tier?.name??'—' };
+  // v2 nested: data.current_data.currenttier_patched
+  if (d.current_data?.currenttier_patched !== undefined)
+    return { rank: d.current_data.currenttier_patched||'Unranked', rr: d.current_data.ranking_in_tier??null, peak: d.highest_rank?.patched_tier??'—' };
+  // v1 flat
+  if (d.currenttier_patched !== undefined)
+    return { rank: d.currenttier_patched||'Unranked', rr: d.ranking_in_tier??null, peak: d.highest_rank?.patched_tier??'—' };
+  dbg(`  Unknown MMR shape: ${Object.keys(d).join(', ')}`);
+  return { rank:'Unranked', rr:null, peak:'—' };
+}
+
+// ── Find this player inside a match object ────────────────────────────────────
+function findMe(match, playerName, playerTag) {
+  const nl = playerName.toLowerCase().trim();
+  const tl = playerTag.toLowerCase().trim();
+
+  // v3 shape: players.all_players[]
+  const all = match.players?.all_players ?? [];
+  for (const x of all) {
+    if ((x.name?.toLowerCase().trim()===nl) && (x.tag?.toLowerCase().trim()===tl)) return x;
+  }
+  // Flat players array
+  if (Array.isArray(match.players)) {
+    for (const x of match.players) {
+      if ((x.name?.toLowerCase().trim()===nl) && (x.tag?.toLowerCase().trim()===tl)) return x;
+    }
+  }
+  return null;
+}
+
+function didWin(match, me) {
+  const redWon = match.teams?.red?.has_won ?? match.teams?.red?.won ?? false;
+  const myTeam = (me.team ?? me.team_id ?? '').toLowerCase();
+  if (myTeam==='red') return redWon;
+  if (myTeam==='blue') return !redWon;
+  return false;
+}
+
+function getRounds(match) {
+  const rr = (match.teams?.red?.rounds_won??0)+(match.teams?.red?.rounds_lost??0);
+  const br = (match.teams?.blue?.rounds_won??0)+(match.teams?.blue?.rounds_lost??0);
+  const r = Math.max(rr, br);
+  return r > 0 ? r : (match.metadata?.rounds_played ?? 24);
+}
+
+function getACS(me, match) {
+  const score = me.stats?.score ?? 0;
+  return Math.round(score / Math.max(getRounds(match), 1));
+}
+
+function shameScore(me, match) {
+  const k=me.stats?.kills??0, d=Math.max(me.stats?.deaths??1,1);
+  const acs=getACS(me,match);
+  const ts=(me.stats?.headshots??0)+(me.stats?.bodyshots??0)+(me.stats?.legshots??0);
+  const hsp=ts>0?(me.stats?.headshots??0)/ts*100:0;
+  return (k/d)*40 + acs*0.4 + hsp*0.2;
+}
+
+// ── Fetch account info ────────────────────────────────────────────────────────
+async function fetchAccount(p) {
+  const n=safeEncode(p.name), t=safeEncode(p.tag);
+  return apiFetch(`https://api.henrikdev.xyz/valorant/v1/account/${n}/${t}`);
+}
+
+// ── Fetch MMR — try v3 then v2 ────────────────────────────────────────────────
+async function fetchMMR(p) {
+  const n=safeEncode(p.name), t=safeEncode(p.tag);
+  const v3 = await apiFetch(`https://api.henrikdev.xyz/valorant/v3/mmr/eu/pc/${n}/${t}`);
+  if (v3.ok) return v3;
+  dbg(`  MMR v3 failed (${v3.status}), trying v2…`);
+  return apiFetch(`https://api.henrikdev.xyz/valorant/v2/mmr/eu/${n}/${t}`);
+}
+
+// ── Fetch matches — try competitive then unfiltered, with retry on 429 ────────
+async function fetchMatches(p) {
+  const n=safeEncode(p.name), t=safeEncode(p.tag);
+
+  const attempts = [
+    `https://api.henrikdev.xyz/valorant/v3/matches/eu/pc/${n}/${t}?size=10&mode=competitive`,
+    `https://api.henrikdev.xyz/valorant/v3/matches/eu/pc/${n}/${t}?size=10`,
+    `https://api.henrikdev.xyz/valorant/v3/matches/eu/${n}/${t}?size=10&mode=competitive`,
+    `https://api.henrikdev.xyz/valorant/v3/matches/eu/${n}/${t}?size=10`,
+  ];
+
+  for (const url of attempts) {
+    const res = await apiFetch(url);
+
+    // Rate limited — wait and retry once
+   if (res.status === 429) {
+  let waitMs = 3000;
+  let retry;
+
+  while (true) {
+    dbg(`  429 rate limit hit, waiting ${waitMs / 1000}s…`);
+    await sleep(waitMs);
+
+    retry = await apiFetch(url);
+
+    if (retry.status !== 429) break;
+
+    // Back off gradually if still limited
+    waitMs = Math.min(waitMs + 2000, 15000);
+  }
+
+  const matches = Array.isArray(retry.data?.data) ? retry.data.data : [];
+
+  if (retry.ok && matches.length > 0) {
+    dbg(`  ✓ Got ${matches.length} matches after rate limit cleared`);
+    return matches;
+  }
+}
+
+    const matches = Array.isArray(res.data?.data) ? res.data.data : [];
+    if (res.ok && matches.length > 0) {
+      dbg(`  ✓ ${matches.length} matches from ${url.replace('https://api.henrikdev.xyz','')}`);
+      return matches;
+    }
+
+    dbg(`  ✗ ${res.status} no matches: ${url.replace('https://api.henrikdev.xyz','')}`);
+  }
+
+  return [];
+}
+
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// ── Load one player — all requests fully independent ─────────────────────────
+async function fetchOne(p) {
+  dbg(`\n▶ ${p.name}#${p.tag} (encoded: ${safeEncode(p.name)}#${safeEncode(p.tag)})`);
+
+  // Run account + MMR in parallel, then matches separately (to avoid rate spikes)
+  const [acc, mmr] = await Promise.all([fetchAccount(p), fetchMMR(p)]);
+  // Small gap before hitting matches endpoint
+  await sleep(300);
+  const matches = await fetchMatches(p);
+
+  dbg(`  acc:${acc.status} mmr:${mmr.status} matches:${matches.length}`);
+  return { p, acc, mmr, matches };
+}
+
+// ── Card init placeholder ─────────────────────────────────────────────────────
+function initCards() {
+  const g=document.getElementById('grid');
+  g.innerHTML='';
+  PLAYERS.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='card'; d.id='c-'+slug(p);
+    d.innerHTML=`<div class="cload"><div class="spin2"></div><p>ACQUIRING: ${p.name.toUpperCase()}#${p.tag.toUpperCase()}</p></div>`;
+    g.appendChild(d);
+  });
+}
+
+// ── Render a player card ──────────────────────────────────────────────────────
+function renderCard({ p, acc, mmr, matches }) {
+  const el=document.getElementById('c-'+slug(p));
+  if (!el) return;
+
+  const img   = acc.data?.data?.card?.small ?? null;
+  const level = acc.data?.data?.account_level ?? '—';
+  const { rank, rr, peak } = parseMMR(mmr.data);
+  el.setAttribute('data-tier', tierOf(rank));
+
+  let K=0,D=0,H=0,S=0,wins=0,losses=0,totalACS=0,total=0,agents={};
+  const recentRows=[];
+
+  matches.forEach(m=>{
+    const me=findMe(m, p.name, p.tag);
+    if (!me) { dbg(`  ⚠ ${p.name} not found in match ${m.metadata?.matchid??'?'}`); return; }
+    total++;
+    const mk=me.stats?.kills??0, md=me.stats?.deaths??0, ma=me.stats?.assists??0;
+    const mh=me.stats?.headshots??0, mb=me.stats?.bodyshots??0, ml=me.stats?.legshots??0;
+    K+=mk; D+=md; H+=mh; S+=mh+mb+ml;
+    const acs=getACS(me,m);
+    totalACS+=acs;
+    didWin(m,me)?wins++:losses++;
+    const ag=(me.character??'').toLowerCase();
+    if(ag) agents[ag]=(agents[ag]||0)+1;
+    recentRows.push({won:didWin(m,me), agent:ag, map:m.metadata?.map??'?', kills:mk, deaths:md, assists:ma, acs});
+  });
+
+  dbg(`  Processed ${total}/${matches.length} matches`);
+
+  const kd   = total ? (D ? +(K/D).toFixed(2) : K) : 0;
+  const hs   = S ? +((H/S)*100).toFixed(1) : 0;
+  const wr   = total ? +((wins/total)*100).toFixed(1) : 0;
+  const acs  = total ? Math.round(totalACS/total) : 0;
+  const topA = Object.entries(agents).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a])=>a);
+
+  const ava = img
+    ? `<img class="ava" src="${img}" alt="${p.name}" onerror="this.outerHTML='<div class=\\'ava-ph\\'>${initial(p.name)}</div>'">`
+    : `<div class="ava-ph">${initial(p.name)}</div>`;
+
+  const wrCol = wr>=52?'gr':wr<47?'r':'';
+  const kdCl  = kd>=1.5?'t':kd<1?'r':'';
+  const hsCl  = hs>=25?'g':hs>=18?'t':'';
+  const now   = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const href  = `https://tracker.gg/valorant/profile/riot/${safeEncode(p.name)}%23${safeEncode(p.tag)}/overview`;
+  const chips = topA.map(a=>`<div class="achip">${AGENT_EMOJI[a]??''} ${a[0].toUpperCase()+a.slice(1)}</div>`).join('');
+
+  const matchHTML = recentRows.slice(0,5).map(r=>{
+    const kda=r.deaths ? +(r.kills/r.deaths).toFixed(1) : r.kills;
+    const kdaCl=kda>=1.5?'good-k':kda<0.8?'bad-k':'';
+    return `<div class="match-row">
+      <div class="mres ${r.won?'W':'L'}">${r.won?'W':'L'}</div>
+      <div class="magent">${AGENT_EMOJI[r.agent]??'?'}</div>
+      <div class="mmap">${r.map}</div>
+      <div class="mstats">
+        <span class="mkda ${kdaCl}">${r.kills}/${r.deaths}/${r.assists}</span>
+        <span class="macs">${r.acs}ACS</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div class="chead">${ava}
+      <div class="pinfo">
+        <div class="pname">${p.name}</div>
+        <div class="ptag">#${p.tag} · LVL ${level}</div>
+        <div class="rpill">${rank}${rr!==null?`<span class="rrn">${rr} RR</span>`:''}</div>
+      </div>
+    </div>
+    <div class="srow">
+      <div class="sc"><div class="sv ${kdCl}">${kd||'—'}</div><div class="sl">K/D</div></div>
+      <div class="sc"><div class="sv ${hsCl}">${hs?hs+'%':'—'}</div><div class="sl">HS%</div></div>
+      <div class="sc"><div class="sv">${acs||'—'}</div><div class="sl">ACS</div></div>
+      <div class="sc"><div class="sv ${wrCol}">${wr?wr+'%':'—'}</div><div class="sl">WIN%</div></div>
+    </div>
+    ${total?`<div class="wrow"><div class="wmeta"><span>LAST ${total} COMP</span><b>${wins}W · ${losses}L</b></div><div class="btrack"><div class="bfill ${wrCls(wr)}" style="width:${Math.min(wr,100)}%"></div></div></div>`:''}
+    ${matchHTML?`<div class="matches-section"><div class="msec-title">Recent Games</div>${matchHTML}</div>`:''}
+    ${total===0?`<div class="nomatch-note">⚠ No match data returned by API.</div>`:''}
+    ${topA.length?`<div class="arow"><span class="albl">Mains</span>${chips}</div>`:''}
+    <div class="cfoot">
+      <span class="cfoot-l">PEAK: ${peak} · ${now}</span>
+      <a class="tlink" href="${href}" target="_blank" rel="noopener">Full dossier →</a>
+    </div>`;
+}
+
+function renderErr(el, p, msg) {
+  const href=`https://tracker.gg/valorant/profile/riot/${safeEncode(p.name)}%23${safeEncode(p.tag)}/overview`;
+  el.innerHTML=`
+    <div class="chead"><div class="ava-ph">${initial(p.name)}</div>
+      <div class="pinfo"><div class="pname">${p.name}</div><div class="ptag">#${p.tag}</div></div>
+    </div>
+    <div class="cerr"><strong>TARGET UNRESPONSIVE</strong><p>Could not load stats.</p><code>${msg}</code>
+      <p style="margin-top:10px"><a class="tlink" href="${href}" target="_blank">View on tracker.gg →</a></p>
+    </div>`;
+}
+
+// ── Hall of Shame ─────────────────────────────────────────────────────────────
+function renderHallOfShame(all) {
+  const container=document.getElementById('shame-grid');
+  const section=document.getElementById('shame-section');
+  container.innerHTML='';
+  const entries=[];
+
+  all.forEach(({p,acc,mmr,matches})=>{
+    if (!matches.length) return;
+    const img=acc.data?.data?.card?.small??null;
+    const {rank}=parseMMR(mmr.data);
+    let worst=null, worstMe=null, worstScore=Infinity;
+    matches.forEach(m=>{
+      const me=findMe(m,p.name,p.tag);
+      if (!me) return;
+      const s=shameScore(me,m);
+      if (s<worstScore){ worstScore=s; worst=m; worstMe=me; }
+    });
+    if (!worst||!worstMe) return;
+    const k=worstMe.stats?.kills??0, d=worstMe.stats?.deaths??0, a=worstMe.stats?.assists??0;
+    const ts=(worstMe.stats?.headshots??0)+(worstMe.stats?.bodyshots??0)+(worstMe.stats?.legshots??0);
+    const hsp=ts?+((worstMe.stats?.headshots??0)/ts*100).toFixed(1):0;
+    const acs=getACS(worstMe,worst);
+    const won=didWin(worst,worstMe);
+    const map=worst.metadata?.map??'Unknown';
+    const ag=(worstMe.character??'').toLowerCase();
+    const kd=d?+(k/d).toFixed(2):k;
+    const href=`https://tracker.gg/valorant/profile/riot/${safeEncode(p.name)}%23${safeEncode(p.tag)}/overview`;
+    const quote=SHAME_QUOTES[Math.floor(Math.random()*SHAME_QUOTES.length)];
+    entries.push({p,img,rank,k,d,a,hsp,acs,won,map,ag,kd,href,quote});
+  });
+
+  if (!entries.length){ section.style.display='none'; return; }
+
+  entries.forEach(e=>{
+    const ava=e.img
+      ?`<img class="shame-ava" src="${e.img}" alt="${e.p.name}" onerror="this.outerHTML='<div class=\\'shame-ava-ph\\'>${initial(e.p.name)}</div>'">`
+      :`<div class="shame-ava-ph">${initial(e.p.name)}</div>`;
+    const card=document.createElement('div');
+    card.className='shame-card';
+    card.innerHTML=`
+      <div class="shame-badge">☠ WORST ON RECORD</div>
+      <div class="shame-head">${ava}
+        <div>
+          <div class="shame-name">${e.p.name} ${AGENT_EMOJI[e.ag]??''}</div>
+          <div class="shame-map">${e.map.toUpperCase()} · ${e.won?'WIN':'LOSS'}</div>
+        </div>
+      </div>
+      <div class="shame-stats">
+        <div class="shame-sc"><div class="shame-sv">${e.k}/${e.d}/${e.a}</div><div class="shame-sl">K/D/A</div></div>
+        <div class="shame-sc"><div class="shame-sv">${e.kd}</div><div class="shame-sl">KD Ratio</div></div>
+        <div class="shame-sc"><div class="shame-sv">${e.acs}</div><div class="shame-sl">ACS</div></div>
+        <div class="shame-sc"><div class="shame-sv">${e.hsp}%</div><div class="shame-sl">HS%</div></div>
+      </div>
+      <div class="shame-quote">"${e.quote}"</div>
+      <div class="shame-foot">
+        <span>${e.rank}</span>
+        <a class="tlink" href="${e.href}" target="_blank" rel="noopener">View profile →</a>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  section.style.display='block';
+}
+
+// ── Main loader ───────────────────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('rbtn').disabled=true;
+  debugLines=[]; allPlayerData=[];
+  document.getElementById('debug-body').textContent='Starting…';
+  document.getElementById('shame-section').style.display='none';
+  initCards();
+  setStatus('Scanning threat registry…','spin');
+
+  // Load all players sequentially with a gap between each
+  // to avoid bursting the rate limit (5 players × 3 endpoints = 15 calls)
+  let ok=0;
+  for (let i=0; i<PLAYERS.length; i++) {
+    const p=PLAYERS[i];
+    setStatus(`Loading ${p.name}#${p.tag} (${i+1}/${PLAYERS.length})…`,'spin');
+    try {
+      const data=await fetchOne(p);
+      renderCard(data);
+      allPlayerData.push(data);
+      if (data.acc.ok || data.mmr.ok) ok++;
+    } catch(e) {
+      dbg(`EXCEPTION ${p.name}: ${e.message}`);
+      renderErr(document.getElementById('c-'+slug(p)), p, e.message);
+    }
+    // Wait between players — longer gap to respect rate limits
+    if (i < PLAYERS.length-1) await sleep(1200);
+  }
+
+  const now=new Date().toLocaleTimeString('en-GB');
+  setStatus(`${ok}/${PLAYERS.length} threats loaded · ${now}`, ok>0?'ok':'err');
+  document.getElementById('rbtn').disabled=false;
+  renderHallOfShame(allPlayerData);
+}
+
+window.addEventListener('load', loadAll);
+</script>
+</body>
+</html>
